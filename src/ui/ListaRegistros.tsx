@@ -3,6 +3,7 @@ import { dinero, fechaCorta, hoy, nuevoId, totalRegistro } from '../domain/calc'
 import type { Ajustes, Registro } from '../domain/types';
 import { borrarRegistro, guardarRegistro } from '../data/db';
 import { FormularioRegistro } from './FormularioRegistro';
+import { IconoCategoria } from './Iconos';
 
 const IDIOMA_CORTO = { eng: 'ENG', eng_cc: 'ENG CC', spa: 'SPA' } as const;
 
@@ -50,12 +51,15 @@ export function ListaRegistros({ registros, historial, ajustes, vacio = 'No hay 
           </li>
         ) : (
           <li key={r.id}>
-            <div className="fecha">{fechaCorta(r.fecha)}</div>
+            <IconoCategoria categoria={r.categoria} />
             <div className="info">
               <b>{r.programa}</b>
               <small>{detalle(r)}{r.nota ? ` · ${r.nota}` : ''}</small>
             </div>
-            <div className="monto">{dinero(totalRegistro(r, ajustes))}</div>
+            <div className="lado">
+              <span className="monto">{dinero(totalRegistro(r, ajustes))}</span>
+              <span className="fecha">{fechaCorta(r.fecha)}</span>
+            </div>
             <div className="acciones">
               <button type="button" onClick={() => setEditandoId(r.id)}>Cambiar</button>
               <button type="button" onClick={() => repetir(r)}>Repetir hoy</button>

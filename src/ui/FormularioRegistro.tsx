@@ -4,12 +4,13 @@ import {
 } from '../domain/calc';
 import type { Ajustes, Categoria, Idioma, Registro } from '../domain/types';
 import { guardarRegistro } from '../data/db';
+import { IconoCategoria } from './Iconos';
 
 const CATEGORIAS: { id: Categoria; nombre: string }[] = [
-  { id: 'subtitulos', nombre: '📝 Subtítulos' },
-  { id: 'horas', nombre: '⏱ Horas' },
-  { id: 'metadata', nombre: '🏷 Metadata' },
-  { id: 'presentacion', nombre: '🎞 Presentación' },
+  { id: 'subtitulos', nombre: 'Subtítulos' },
+  { id: 'horas', nombre: 'Horas' },
+  { id: 'metadata', nombre: 'Metadata' },
+  { id: 'presentacion', nombre: 'Presentación' },
 ];
 
 interface Props {
@@ -169,10 +170,11 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
           {CATEGORIAS.map((c) => (
             <button
               type="button" key={c.id}
-              className={c.id === categoria ? 'activo' : ''}
+              className={`${c.id === categoria ? 'activo' : ''} cat-${c.id}`}
               onClick={() => cambiarCategoria(c.id)}
             >
-              {c.nombre}
+              <IconoCategoria categoria={c.id} />
+              <span>{c.nombre}</span>
             </button>
           ))}
         </div>
@@ -317,7 +319,7 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
       </datalist>
 
       <button type="submit" className="primario">
-        {e ? 'Guardar cambios' : '✓ Guardar este trabajo'}
+        {e ? 'Guardar cambios' : 'Guardar este trabajo'}
       </button>
       {aviso && <p role="status" className={aviso.startsWith('✓') ? 'ok aviso' : 'error aviso'}>{aviso}</p>}
     </form>

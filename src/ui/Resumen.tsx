@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IconoCheck, IconoDescargar } from './Iconos';
 import { dinero, enRango, hoy, nombrePeriodo, nuevoId, totalRegistro, totalRegistros } from '../domain/calc';
 import type { Ajustes, Categoria, Periodo, Registro } from '../domain/types';
 import { borrarPeriodo, guardarPeriodo } from '../data/db';
@@ -73,7 +74,7 @@ export function Resumen({ registros, periodos, ajustes }: Props) {
   return (
     <div className="resumen">
       <section className="tarjeta">
-        <h2>📄 Mi Excel del periodo</h2>
+        <h2>Mi Excel del periodo</h2>
         <p className="ayuda">1. Revisa las fechas → 2. Mira el total → 3. Toca “Descargar mi Excel”.</p>
         <div className="fila">
           <label>
@@ -91,6 +92,7 @@ export function Resumen({ registros, periodos, ajustes }: Props) {
         </label>
 
         <div className="totales">
+          {!porCategoria.length && <p className="ayuda">No hay trabajos anotados entre estas fechas.</p>}
           {porCategoria.map((x) => (
             <div key={x.c}>
               <span>{NOMBRES[x.c]} ({x.c === 'horas' ? `${horasComentarios} h` : x.n})</span>
@@ -107,10 +109,12 @@ export function Resumen({ registros, periodos, ajustes }: Props) {
           type="button" className="primario" disabled={generando || !delPeriodo.length}
           onClick={() => exportar([{ nombre: nombreFinal, desde, hasta }], `${prefijo}Subtitulos ${nombreFinal}.xlsx`)}
         >
-          {generando ? 'Preparando tu Excel…' : '⬇ Descargar mi Excel'}
+          <IconoDescargar size={18} />
+          {generando ? 'Preparando tu Excel…' : 'Descargar mi Excel'}
         </button>
-        <button type="button" disabled={!delPeriodo.length} onClick={cerrar}>
-          ✔ Ya terminé este periodo, empezar uno nuevo
+        <button type="button" className="secundario ancho" disabled={!delPeriodo.length} onClick={cerrar}>
+          <IconoCheck size={18} />
+          Ya terminé este periodo, empezar uno nuevo
         </button>
         <p className="ayuda">Úsalo después de descargar tu Excel. No borra nada: solo separa lo que ya entregaste de lo nuevo.</p>
       </section>
