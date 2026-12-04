@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   IDIOMAS, calcularUnidades, sumarDias, cantidadRango, descripcionRango, dinero, hoy, nuevoId,
 } from '../domain/calc';
@@ -20,6 +20,12 @@ interface Props {
   /** Si viene, el formulario edita este registro. */
   editando?: Registro;
   onGuardado?: (r: Registro) => void;
+}
+
+/** Mensaje que confirma lo que se guardó. */
+export function textoGuardado(r: Registro): string {
+  const extra = r.descripcion ? ` — ${r.descripcion}` : r.categoria === 'horas' ? ` (${r.horas} h)` : '';
+  return `Listo, se guardó: ${r.programa}${extra}`;
 }
 
 function num(v: string): number {
@@ -50,20 +56,7 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
     e && (e.categoria === 'metadata' || e.categoria === 'presentacion') ? String(e.precioUnitario) : '',
   );
   const [nota, setNota] = useState(e?.nota ?? '');
-  const [aviso, setAviso] = useState<string | null>(null);
-  // Cambia en cada aviso para volver a animar la notificación aunque el texto se repita.
-  const [avisoId, setAvisoId] = useState(0);
-
-  useEffect(() => {
-    if (!aviso) return;
-    const t = setTimeout(() => setAviso(null), aviso.startsWith('✓') ? 2600 : 4000);
-    return () => clearTimeout(t);
-  }, [aviso, avisoId]);
-
-  function avisar(texto: string) {
-    setAviso(texto);
-    setAvisoId((n) => n + 1);
-  }
+  const [aviso, setAviso] = useState<{ texto: string; ok: boolean } | null>(null);
 
   const montoPorDefecto = categoria === 'metadata' ? ajustes.montoMetadata : ajustes.montoPresentacion ?? 20;
   const tipo = ajustes.tipos.find((t) => t.id === tipoId);
@@ -139,12 +132,16 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
     ev.preventDefault();
     const r = construir();
     if (typeof r === 'string') {
-      avisar('⚠ ' + r);
+      setAviso({ texto: r, ok: false });
       return;
     }
     await guardarRegistro(r);
-    avisar(`✓ Listo, se guardó: ${r.programa}${r.descripcion ? ' — ' + r.descripcion : ''}${r.horas && r.categoria === 'horas' ? ` (${r.horas} h)` : ''}`);
-    onGuardado?.(r);
+    if (onGuardado) {
+      setAviso(null);
+      onGuardado(r);
+    } else {
+      setAviso({ texto: textoGuardado(r), ok: true });
+    }
     if (!e) {
       // Se mantienen programa, tipo e idiomas para registrar el siguiente rápido.
       setDesde('');
@@ -335,12 +332,7 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
       <button type="submit" className="primario">
         {e ? 'Guardar cambios' : 'Guardar este trabajo'}
       </button>
-      {aviso && (
-        <div key={avisoId} role="status" className={`toast ${aviso.startsWith('✓') ? 'ok' : 'error'}`} onClick={() => setAviso(null)}>
-          <span className="toast-icono">{aviso.startsWith('✓') ? '✓' : '!'}</span>
-          <span>{aviso.replace(/^[✓⚠]\s*/, '')}</span>
-        </div>
-      )}
+      {aviso && <p role="alert" className={`aviso ${aviso.ok ? '' : 'error'}`}>{aviso.texto}</p>}
     </form>
   );
 }

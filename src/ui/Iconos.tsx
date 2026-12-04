@@ -14,6 +14,9 @@ function Svg({ size = 20, children }: Props & { children: React.ReactNode }) {
 }
 
 export const IconoMas = (p: Props) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>;
+export const IconoCasa = (p: Props) => (
+  <Svg {...p}><path d="M3 10.5L12 3l9 7.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" /></Svg>
+);
 export const IconoLista = (p: Props) => (
   <Svg {...p}><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></Svg>
 );

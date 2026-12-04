@@ -25,9 +25,11 @@ interface Props {
   historial: Registro[];
   ajustes: Ajustes;
   vacio?: string;
+  /** Se llama al guardar un cambio (para mostrar el aviso). */
+  onGuardado?: (r: Registro) => void;
 }
 
-export function ListaRegistros({ registros, historial, ajustes, vacio = 'No hay registros.' }: Props) {
+export function ListaRegistros({ registros, historial, ajustes, vacio = 'No hay registros.', onGuardado }: Props) {
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [abiertoId, setAbiertoId] = useState<string | null>(null);
 
@@ -50,7 +52,7 @@ ${r.programa} — ${detalle(r)}`)) return;
       {registros.map((r, i) =>
         editandoId === r.id ? (
           <li key={r.id} className="editando">
-            <FormularioRegistro ajustes={ajustes} historial={historial} editando={r} onGuardado={() => setEditandoId(null)} />
+            <FormularioRegistro ajustes={ajustes} historial={historial} editando={r} onGuardado={(g) => { setEditandoId(null); onGuardado?.(g); }} />
             <button type="button" className="boton-texto" onClick={() => setEditandoId(null)}>Cancelar, no cambiar nada</button>
           </li>
         ) : (

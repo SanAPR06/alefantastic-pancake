@@ -1,18 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { dinero, enRango, hoy, totalRegistros } from './domain/calc';
+import type { Registro } from './domain/types';
 import { pedirPersistencia } from './data/db';
 import { AjustesPagina } from './ui/AjustesPagina';
-import { FormularioRegistro } from './ui/FormularioRegistro';
-import { IconoAjustes, IconoEscudo, IconoExcel, IconoLista, IconoMas } from './ui/Iconos';
+import { FormularioRegistro, textoGuardado } from './ui/FormularioRegistro';
+import { Hoja } from './ui/Hoja';
+import { IconoAjustes, IconoCasa, IconoEscudo, IconoExcel, IconoLista, IconoMas } from './ui/Iconos';
 import { ListaRegistros } from './ui/ListaRegistros';
 import { Resumen } from './ui/Resumen';
+import { Toast, type Aviso } from './ui/Toast';
 import { respaldoVencido } from './ui/respaldo';
 import { inicioPeriodoAbierto, useAjustes, usePeriodos, useRegistros } from './ui/hooks';
 
 type Pagina = 'registrar' | 'registros' | 'resumen' | 'ajustes';
 
 const PAGINAS: { id: Pagina; nombre: string; titulo: string; Icono: (p: { size?: number }) => JSX.Element }[] = [
-  { id: 'registrar', nombre: 'Anotar', titulo: 'Anotar', Icono: IconoMas },
+  { id: 'registrar', nombre: 'Inicio', titulo: 'Hoy', Icono: IconoCasa },
   { id: 'registros', nombre: 'Trabajos', titulo: 'Mis trabajos', Icono: IconoLista },
   { id: 'resumen', nombre: 'Excel', titulo: 'Mi Excel', Icono: IconoExcel },
   { id: 'ajustes', nombre: 'Ajustes', titulo: 'Ajustes', Icono: IconoAjustes },
@@ -37,10 +40,17 @@ function useScrolled(limite = 44): boolean {
 
 export function App() {
   const [pagina, setPagina] = useState<Pagina>('registrar');
+  const [hojaAbierta, setHojaAbierta] = useState(false);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
   const registros = useRegistros();
   const periodos = usePeriodos();
   const ajustes = useAjustes();
   const scrolled = useScrolled();
+
+  const cerrarAviso = useCallback(() => setAviso(null), []);
+  const avisarGuardado = useCallback((r: Registro) => {
+    setAviso({ id: Date.now(), texto: textoGuardado(r), tipo: 'ok' });
+  }, []);
 
   useEffect(() => {
     pedirPersistencia();
@@ -61,24 +71,6 @@ export function App() {
   const horasPeriodo = abiertos.filter((r) => r.categoria === 'horas').reduce((s, r) => s + (r.horas ?? 0), 0);
   const nombre = ajustes.nombreEmpleado.trim().split(/\s+/)[0];
 
-  const widget = (
-    <section className="widget">
-      <div className="widget-top">
-        <img src="./logo.svg" alt="" width="34" height="34" />
-        <div>
-          <span className="widget-saludo">{nombre ? `Hola, ${nombre}` : 'Este periodo'}</span>
-          <span className="widget-periodo">Desde el {fechaLarga(inicio)}</span>
-        </div>
-      </div>
-      <strong className="widget-total">{dinero(totalRegistros(abiertos, ajustes))}</strong>
-      <div className="widget-stats">
-        <span><b>{abiertos.length}</b>trabajos</span>
-        <span><b>{horasPeriodo}</b>horas</span>
-        <span><b>{hoyRegistros.length}</b>hoy</span>
-      </div>
-    </section>
-  );
-
   return (
     <div className="app">
       <div className="fondo-deco" aria-hidden="true"><span /><span /><span /></div>
@@ -92,45 +84,60 @@ export function App() {
 
         {pagina === 'registrar' && (
           <>
-            {widget}
-            {registros.length === 0 && (
+            <section className="widget">
+              <div className="widget-top">
+                <span className="widget-saludo">{nombre ? `Hola, ${nombre}` : 'Este periodo'}</span>
+                <span className="widget-periodo">desde el {fechaLarga(inicio)}</span>
+              </div>
+              <strong className="widget-total">{dinero(totalRegistros(abiertos, ajustes))}</strong>
+              <div className="widget-stats">
+                <span><b>{abiertos.length}</b> trabajos</span>
+                <span><b>{horasPeriodo}</b> horas</span>
+              </div>
+            </section>
+
+            <button type="button" className="primario boton-anotar" onClick={() => setHojaAbierta(true)}>
+              <IconoMas size={22} />
+              Anotar trabajo
+            </button>
+
+            {registros.length > 0 && respaldoPendiente && (
+              <button type="button" className="aviso-respaldo" onClick={() => setPagina('ajustes')}>
+                <span className="alerta-icono"><IconoEscudo size={18} /></span>
+                <span>Guarda una copia de seguridad de tus datos</span>
+                <span className="chevron" aria-hidden="true">›</span>
+              </button>
+            )}
+
+            {registros.length === 0 ? (
               <section className="grupo bienvenida">
                 <h2>¡Hola! Así se usa</h2>
                 <ol>
-                  <li><span>1</span><p><b>Anota</b> cada trabajo cuando lo termines, aquí abajo.</p></li>
+                  <li><span>1</span><p>Toca <b>Anotar trabajo</b> cada vez que termines algo.</p></li>
                   <li><span>2</span><p>Cuando se acabe el periodo, ve a <b>Excel</b>.</p></li>
                   <li><span>3</span><p>Toca <b>Descargar mi Excel</b>. Ya viene con el formato de siempre.</p></li>
                 </ol>
               </section>
+            ) : (
+              <>
+                <h2 className="encabezado-grupo">Anotado hoy</h2>
+                <ListaRegistros
+                  registros={hoyRegistros} historial={registros} ajustes={ajustes} onGuardado={avisarGuardado}
+                  vacio="Todavía no has anotado nada hoy."
+                />
+              </>
             )}
-            {registros.length > 0 && respaldoPendiente && (
-              <section className="grupo alerta">
-                <span className="alerta-icono"><IconoEscudo size={20} /></span>
-                <div>
-                  <b>Guarda una copia de seguridad</b>
-                  <p>Tus datos están solo en este aparato. Descarga una copia para no perderlos.</p>
-                  <button type="button" className="secundario" onClick={() => setPagina('ajustes')}>Ir a copia de seguridad</button>
-                </div>
-              </section>
-            )}
-            <h2 className="encabezado-grupo">Nuevo trabajo</h2>
-            <section className="grupo">
-              <FormularioRegistro ajustes={ajustes} historial={registros} />
-            </section>
-            <h2 className="encabezado-grupo">Hoy</h2>
-            <ListaRegistros registros={hoyRegistros} historial={registros} ajustes={ajustes} vacio="Todavía no has anotado nada hoy." />
           </>
         )}
 
         {pagina === 'registros' && (
           <>
-            {widget}
-            <h2 className="encabezado-grupo">Este periodo · {abiertos.length}</h2>
-            <ListaRegistros registros={abiertos} historial={registros} ajustes={ajustes} vacio="Aquí aparecerán los trabajos que anotes." />
+            <h2 className="encabezado-grupo primero">Este periodo · {abiertos.length}</h2>
+            <ListaRegistros registros={abiertos} historial={registros} ajustes={ajustes} onGuardado={avisarGuardado} vacio="Aquí aparecerán los trabajos que anotes." />
             {registros.length > abiertos.length && (
               <details className="anteriores">
                 <summary>Periodos anteriores ({registros.length - abiertos.length})</summary>
-                <ListaRegistros registros={registros.filter((r) => r.fecha < inicio)} historial={registros} ajustes={ajustes} />
+                <ListaRegistros registros={registros.filter((r) => r.fecha < inicio)} historial={registros} ajustes={ajustes} onGuardado={avisarGuardado} />
               </details>
             )}
           </>
@@ -151,6 +158,17 @@ export function App() {
           </button>
         ))}
       </nav>
+
+      {hojaAbierta && (
+        <Hoja titulo="Nuevo trabajo" onCerrar={() => setHojaAbierta(false)}>
+          <FormularioRegistro
+            ajustes={ajustes} historial={registros}
+            onGuardado={(r) => { setHojaAbierta(false); avisarGuardado(r); }}
+          />
+        </Hoja>
+      )}
+
+      <Toast aviso={aviso} onCerrar={cerrarAviso} />
     </div>
   );
 }
