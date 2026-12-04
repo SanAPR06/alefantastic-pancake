@@ -91,7 +91,7 @@ export function AjustesPagina({ ajustes }: { ajustes: Ajustes }) {
               onChange={(e) => cambiarTipo(t.id, { precio: num(e.target.value) })} />
             <label className="check">
               <input type="checkbox" checked={t.porRango} onChange={(e) => cambiarTipo(t.id, { porRango: e.target.checked })} />
-              varios episodios
+              Pedir del episodio … al …
             </label>
             <button type="button" title="Quitar" onClick={() => setBorrador({ ...borrador, tipos: borrador.tipos.filter((x) => x.id !== t.id) })}>✕</button>
           </div>
