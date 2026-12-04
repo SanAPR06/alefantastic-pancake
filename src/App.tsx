@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { dinero, enRango, hoy, totalRegistros } from './domain/calc';
 import type { Registro } from './domain/types';
-import { pedirPersistencia } from './data/db';
+import { actualizarPrecios, pedirPersistencia } from './data/db';
 import { AjustesPagina } from './ui/AjustesPagina';
 import { FormularioRegistro, textoGuardado } from './ui/FormularioRegistro';
 import { Hoja } from './ui/Hoja';
@@ -54,6 +54,7 @@ export function App() {
 
   useEffect(() => {
     pedirPersistencia();
+    actualizarPrecios();
   }, []);
 
   useEffect(() => {

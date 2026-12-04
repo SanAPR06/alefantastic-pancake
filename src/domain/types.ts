@@ -47,6 +47,8 @@ export interface Ajustes {
   /** Uso interno: rellenar "Price Per episode" en el Excel. Normalmente vacío (lo pone la jefa). */
   precioEnExcel?: boolean;
   tipos: TipoTrabajo[];
+  /** Qué actualización de precios ya se aplicó (ver actualizarPrecios en db.ts). */
+  versionPrecios?: number;
 }
 
 export interface Periodo {

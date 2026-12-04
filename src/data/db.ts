@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { AJUSTES_POR_DEFECTO } from '../domain/calc';
+import { AJUSTES_POR_DEFECTO, TIPOS_POR_DEFECTO } from '../domain/calc';
 import type { Ajustes, Periodo, Registro } from '../domain/types';
 
 /**
@@ -26,6 +26,29 @@ export const db = new BaseDatos();
 
 export async function leerAjustes(): Promise<Ajustes> {
   return (await db.ajustes.get('ajustes')) ?? AJUSTES_POR_DEFECTO;
+}
+
+/**
+ * Pone los precios de la última hoja de pago en los ajustes ya guardados.
+ * Solo cambia lo que seguía con el precio anterior, para no pisar cambios hechos a mano.
+ */
+export async function actualizarPrecios(): Promise<void> {
+  await db.transaction('rw', db.ajustes, async () => {
+    const a = await db.ajustes.get('ajustes');
+    if (!a || (a.versionPrecios ?? 0) >= 1) return;
+    const tipos = a.tipos.map((t) => (t.id === 'episodios' && t.precio === 2 ? { ...t, precio: 3 } : t));
+    if (!tipos.some((t) => t.id === 'behind_scenes')) {
+      const nuevo = TIPOS_POR_DEFECTO.find((t) => t.id === 'behind_scenes')!;
+      const i = tipos.findIndex((t) => t.id === 'otro');
+      tipos.splice(i < 0 ? tipos.length : i, 0, nuevo);
+    }
+    await db.ajustes.put({
+      ...a,
+      tipos,
+      montoPresentacion: a.montoPresentacion === 20 ? 5 : a.montoPresentacion,
+      versionPrecios: 1,
+    });
+  });
 }
 
 export async function guardarAjustes(a: Ajustes): Promise<void> {

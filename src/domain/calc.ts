@@ -6,14 +6,15 @@ export const IDIOMAS: { id: Idioma; etiqueta: string }[] = [
   { id: 'spa', etiqueta: 'SPA' },
 ];
 
-/** Precios tomados del historial del Excel original. Se pueden editar en Ajustes. */
+/** Precios de la última hoja de pago (noviembre 2026). Se pueden editar en Ajustes. */
 export const TIPOS_POR_DEFECTO: TipoTrabajo[] = [
-  { id: 'episodios', nombre: 'Episodios', precio: 2, porRango: true },
+  { id: 'episodios', nombre: 'Episodios', precio: 3, porRango: true },
   { id: 'trailer', nombre: 'Trailer', precio: 5, porRango: false },
   { id: 'trailer_corto', nombre: 'Trailer corto', precio: 4, porRango: false },
   { id: 'trailer_horizontal', nombre: 'Trailer horizontal', precio: 4, porRango: false },
   { id: 'final_trailer', nombre: 'Final trailer', precio: 4, porRango: false },
   { id: 'demo', nombre: 'Demo', precio: 5, porRango: false },
+  { id: 'behind_scenes', nombre: 'Behind the scenes', precio: 5, porRango: false },
   { id: 'pelicula', nombre: 'Película', precio: 20, porRango: false },
   { id: 'compilado', nombre: 'Compilado', precio: 15, porRango: false },
   { id: 'otro', nombre: 'Otro', precio: 0, porRango: false },
@@ -25,8 +26,9 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   tarifaHora: 4,
   actividadHoras: 'Comentarios',
   montoMetadata: 10,
-  montoPresentacion: 20,
+  montoPresentacion: 5,
   tipos: TIPOS_POR_DEFECTO,
+  versionPrecios: 1,
 };
 
 const MESES = [

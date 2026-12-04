@@ -58,7 +58,7 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
   const [nota, setNota] = useState(e?.nota ?? '');
   const [aviso, setAviso] = useState<{ texto: string; ok: boolean } | null>(null);
 
-  const montoPorDefecto = categoria === 'metadata' ? ajustes.montoMetadata : ajustes.montoPresentacion ?? 20;
+  const montoPorDefecto = categoria === 'metadata' ? ajustes.montoMetadata : ajustes.montoPresentacion ?? 5;
   const tipo = ajustes.tipos.find((t) => t.id === tipoId);
 
   const programas = useMemo(() => {
