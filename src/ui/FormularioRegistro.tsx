@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   IDIOMAS, calcularUnidades, sumarDias, cantidadRango, descripcionRango, dinero, hoy, nuevoId,
 } from '../domain/calc';
@@ -51,6 +51,19 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
   );
   const [nota, setNota] = useState(e?.nota ?? '');
   const [aviso, setAviso] = useState<string | null>(null);
+  // Cambia en cada aviso para volver a animar la notificación aunque el texto se repita.
+  const [avisoId, setAvisoId] = useState(0);
+
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), aviso.startsWith('✓') ? 2600 : 4000);
+    return () => clearTimeout(t);
+  }, [aviso, avisoId]);
+
+  function avisar(texto: string) {
+    setAviso(texto);
+    setAvisoId((n) => n + 1);
+  }
 
   const montoPorDefecto = categoria === 'metadata' ? ajustes.montoMetadata : ajustes.montoPresentacion ?? 20;
   const tipo = ajustes.tipos.find((t) => t.id === tipoId);
@@ -126,11 +139,11 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
     ev.preventDefault();
     const r = construir();
     if (typeof r === 'string') {
-      setAviso('⚠ ' + r);
+      avisar('⚠ ' + r);
       return;
     }
     await guardarRegistro(r);
-    setAviso(`✓ Listo, se guardó: ${r.programa}${r.descripcion ? ' — ' + r.descripcion : ''}${r.horas && r.categoria === 'horas' ? ` (${r.horas} h)` : ''}`);
+    avisar(`✓ Listo, se guardó: ${r.programa}${r.descripcion ? ' — ' + r.descripcion : ''}${r.horas && r.categoria === 'horas' ? ` (${r.horas} h)` : ''}`);
     onGuardado?.(r);
     if (!e) {
       // Se mantienen programa, tipo e idiomas para registrar el siguiente rápido.
@@ -166,7 +179,8 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
   return (
     <form className="formulario" onSubmit={guardar}>
       {!e && (
-        <div className="segmentos">
+        <div className="segmentos" style={{ '--i': CATEGORIAS.findIndex((c) => c.id === categoria) } as React.CSSProperties}>
+          <span className="segmentos-thumb" aria-hidden="true" />
           {CATEGORIAS.map((c) => (
             <button
               type="button" key={c.id}
@@ -321,7 +335,12 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
       <button type="submit" className="primario">
         {e ? 'Guardar cambios' : 'Guardar este trabajo'}
       </button>
-      {aviso && <p role="status" className={aviso.startsWith('✓') ? 'ok aviso' : 'error aviso'}>{aviso}</p>}
+      {aviso && (
+        <div key={avisoId} role="status" className={`toast ${aviso.startsWith('✓') ? 'ok' : 'error'}`} onClick={() => setAviso(null)}>
+          <span className="toast-icono">{aviso.startsWith('✓') ? '✓' : '!'}</span>
+          <span>{aviso.replace(/^[✓⚠]\s*/, '')}</span>
+        </div>
+      )}
     </form>
   );
 }

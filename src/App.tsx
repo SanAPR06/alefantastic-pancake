@@ -11,11 +11,11 @@ import { inicioPeriodoAbierto, useAjustes, usePeriodos, useRegistros } from './u
 
 type Pagina = 'registrar' | 'registros' | 'resumen' | 'ajustes';
 
-const PAGINAS: { id: Pagina; nombre: string; Icono: (p: { size?: number }) => JSX.Element }[] = [
-  { id: 'registrar', nombre: 'Anotar', Icono: IconoMas },
-  { id: 'registros', nombre: 'Mis trabajos', Icono: IconoLista },
-  { id: 'resumen', nombre: 'Excel', Icono: IconoExcel },
-  { id: 'ajustes', nombre: 'Ajustes', Icono: IconoAjustes },
+const PAGINAS: { id: Pagina; nombre: string; titulo: string; Icono: (p: { size?: number }) => JSX.Element }[] = [
+  { id: 'registrar', nombre: 'Anotar', titulo: 'Anotar', Icono: IconoMas },
+  { id: 'registros', nombre: 'Trabajos', titulo: 'Mis trabajos', Icono: IconoLista },
+  { id: 'resumen', nombre: 'Excel', titulo: 'Mi Excel', Icono: IconoExcel },
+  { id: 'ajustes', nombre: 'Ajustes', titulo: 'Ajustes', Icono: IconoAjustes },
 ];
 
 function fechaLarga(iso: string): string {
@@ -23,11 +23,24 @@ function fechaLarga(iso: string): string {
   return new Date(a, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'long' });
 }
 
+/** true cuando el título grande ya salió de la pantalla (como en iOS). */
+function useScrolled(limite = 44): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const revisar = () => setScrolled(window.scrollY > limite);
+    revisar();
+    window.addEventListener('scroll', revisar, { passive: true });
+    return () => window.removeEventListener('scroll', revisar);
+  }, [limite]);
+  return scrolled;
+}
+
 export function App() {
   const [pagina, setPagina] = useState<Pagina>('registrar');
   const registros = useRegistros();
   const periodos = usePeriodos();
   const ajustes = useAjustes();
+  const scrolled = useScrolled();
 
   useEffect(() => {
     pedirPersistencia();
@@ -39,6 +52,8 @@ export function App() {
 
   if (!registros) return null;
 
+  const actual = PAGINAS.find((p) => p.id === pagina)!;
+  const indice = PAGINAS.indexOf(actual);
   const inicio = inicioPeriodoAbierto(periodos, registros);
   const abiertos = registros.filter((r) => enRango(r, inicio, '9999-12-31'));
   const respaldoPendiente = respaldoVencido();
@@ -46,41 +61,40 @@ export function App() {
   const horasPeriodo = abiertos.filter((r) => r.categoria === 'horas').reduce((s, r) => s + (r.horas ?? 0), 0);
   const nombre = ajustes.nombreEmpleado.trim().split(/\s+/)[0];
 
+  const widget = (
+    <section className="widget">
+      <div className="widget-top">
+        <img src="./logo.svg" alt="" width="34" height="34" />
+        <div>
+          <span className="widget-saludo">{nombre ? `Hola, ${nombre}` : 'Este periodo'}</span>
+          <span className="widget-periodo">Desde el {fechaLarga(inicio)}</span>
+        </div>
+      </div>
+      <strong className="widget-total">{dinero(totalRegistros(abiertos, ajustes))}</strong>
+      <div className="widget-stats">
+        <span><b>{abiertos.length}</b>trabajos</span>
+        <span><b>{horasPeriodo}</b>horas</span>
+        <span><b>{hoyRegistros.length}</b>hoy</span>
+      </div>
+    </section>
+  );
+
   return (
     <div className="app">
-      <header className="hero">
-        <div className="hero-top">
-          <img src="./logo.svg" alt="" width="40" height="40" />
-          <div>
-            <span className="hero-saludo">{nombre ? `Hola, ${nombre}` : 'Registro de Trabajo'}</span>
-            <span className="hero-periodo">Periodo desde el {fechaLarga(inicio)}</span>
-          </div>
-        </div>
-        <div className="hero-total">
-          <small>Llevas en este periodo</small>
-          <strong>{dinero(totalRegistros(abiertos, ajustes))}</strong>
-        </div>
-        <div className="hero-stats">
-          <span><b>{abiertos.length}</b> trabajos</span>
-          <span><b>{horasPeriodo}</b> horas</span>
-          <span><b>{hoyRegistros.length}</b> hoy</span>
-        </div>
+      <div className="fondo-deco" aria-hidden="true"><span /><span /><span /></div>
+
+      <header className={`barra-superior ${scrolled ? 'con-vidrio' : ''}`}>
+        <span className="barra-titulo">{actual.titulo}</span>
       </header>
 
-      <nav className="navegacion" aria-label="Secciones">
-        {PAGINAS.map(({ id, nombre: n, Icono }) => (
-          <button key={id} className={id === pagina ? 'activo' : ''} aria-current={id === pagina ? 'page' : undefined} onClick={() => setPagina(id)}>
-            <Icono size={20} />
-            <span>{n}</span>
-          </button>
-        ))}
-      </nav>
+      <main key={pagina} className="pagina">
+        <h1 className="titulo-grande">{actual.titulo}</h1>
 
-      <main>
         {pagina === 'registrar' && (
           <>
+            {widget}
             {registros.length === 0 && (
-              <section className="tarjeta bienvenida">
+              <section className="grupo bienvenida">
                 <h2>¡Hola! Así se usa</h2>
                 <ol>
                   <li><span>1</span><p><b>Anota</b> cada trabajo cuando lo termines, aquí abajo.</p></li>
@@ -90,7 +104,7 @@ export function App() {
               </section>
             )}
             {registros.length > 0 && respaldoPendiente && (
-              <section className="tarjeta alerta">
+              <section className="grupo alerta">
                 <span className="alerta-icono"><IconoEscudo size={20} /></span>
                 <div>
                   <b>Guarda una copia de seguridad</b>
@@ -99,32 +113,44 @@ export function App() {
                 </div>
               </section>
             )}
-            <section className="tarjeta">
-              <h2>Anotar un trabajo</h2>
+            <h2 className="encabezado-grupo">Nuevo trabajo</h2>
+            <section className="grupo">
               <FormularioRegistro ajustes={ajustes} historial={registros} />
             </section>
-            <section className="tarjeta">
-              <h2>Lo que anotaste hoy</h2>
-              <ListaRegistros registros={hoyRegistros} historial={registros} ajustes={ajustes} vacio="Todavía no has anotado nada hoy." />
-            </section>
+            <h2 className="encabezado-grupo">Hoy</h2>
+            <ListaRegistros registros={hoyRegistros} historial={registros} ajustes={ajustes} vacio="Todavía no has anotado nada hoy." />
           </>
         )}
+
         {pagina === 'registros' && (
-          <section className="tarjeta">
-            <h2>Mis trabajos de este periodo <span className="contador">{abiertos.length}</span></h2>
+          <>
+            {widget}
+            <h2 className="encabezado-grupo">Este periodo · {abiertos.length}</h2>
             <ListaRegistros registros={abiertos} historial={registros} ajustes={ajustes} vacio="Aquí aparecerán los trabajos que anotes." />
             {registros.length > abiertos.length && (
               <details className="anteriores">
-                <summary>Ver trabajos de periodos anteriores ({registros.length - abiertos.length})</summary>
+                <summary>Periodos anteriores ({registros.length - abiertos.length})</summary>
                 <ListaRegistros registros={registros.filter((r) => r.fecha < inicio)} historial={registros} ajustes={ajustes} />
               </details>
             )}
-          </section>
+          </>
         )}
+
         {pagina === 'resumen' && <Resumen registros={registros} periodos={periodos} ajustes={ajustes} />}
         {pagina === 'ajustes' && <AjustesPagina ajustes={ajustes} />}
+
+        <footer className="version">v{__APP_VERSION__}</footer>
       </main>
-      <footer className="version">v{__APP_VERSION__}</footer>
+
+      <nav className="tabbar" aria-label="Secciones" style={{ '--i': indice } as React.CSSProperties}>
+        <span className="tabbar-indicador" aria-hidden="true" />
+        {PAGINAS.map(({ id, nombre: n, Icono }) => (
+          <button key={id} className={id === pagina ? 'activo' : ''} aria-current={id === pagina ? 'page' : undefined} onClick={() => setPagina(id)}>
+            <Icono size={22} />
+            <span>{n}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

@@ -74,7 +74,7 @@ export function Resumen({ registros, periodos, ajustes }: Props) {
   return (
     <div className="resumen">
       <section className="tarjeta">
-        <h2>Mi Excel del periodo</h2>
+        <h2>Periodo a descargar</h2>
         <p className="ayuda">1. Revisa las fechas → 2. Mira el total → 3. Toca “Descargar mi Excel”.</p>
         <div className="fila">
           <label>
