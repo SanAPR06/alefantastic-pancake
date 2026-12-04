@@ -83,7 +83,8 @@ export function App() {
         <h1 className="titulo-grande">{actual.titulo}</h1>
 
         {pagina === 'registrar' && (
-          <>
+          <div className="inicio">
+            <div className="inicio-izq">
             <section className="widget">
               <div className="widget-top">
                 <span className="widget-saludo">{nombre ? `Hola, ${nombre}` : 'Este periodo'}</span>
@@ -108,7 +109,9 @@ export function App() {
                 <span className="chevron" aria-hidden="true">›</span>
               </button>
             )}
+            </div>
 
+            <div className="inicio-der">
             {registros.length === 0 ? (
               <section className="grupo bienvenida">
                 <h2>¡Hola! Así se usa</h2>
@@ -127,7 +130,8 @@ export function App() {
                 />
               </>
             )}
-          </>
+            </div>
+          </div>
         )}
 
         {pagina === 'registros' && (

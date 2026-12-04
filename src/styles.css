@@ -256,6 +256,12 @@ label, .campo { display: flex; flex-direction: column; gap: 7px; font-size: 13px
 .fila.tipo button { flex: none; min-width: 44px; padding: 0; color: var(--rojo); }
 label.check { flex-direction: row; align-items: center; gap: 12px; color: var(--texto); font-size: 15px; flex: none; }
 .fila.tipo label.check { font-size: 13px; color: var(--suave); }
+.tarjeta { container-type: inline-size; }
+@container (max-width: 520px) {
+  .fila.tipo { flex-wrap: wrap; row-gap: 8px; padding-bottom: 12px; border-bottom: .5px solid var(--separador); }
+  .fila.tipo > input:first-child { flex: 1 1 100%; font-weight: 600; }
+  .fila.tipo label.check { flex: 1; }
+}
 
 /* Control segmentado con selector deslizante */
 .segmentos {
@@ -529,6 +535,49 @@ li.abierto .acciones { padding-bottom: 12px; opacity: 1; }
 .tabbar button svg { transition: transform .45s var(--resorte); }
 .tabbar button.activo { background: none; color: var(--acento); }
 .tabbar button.activo svg { transform: scale(1.1); }
+
+/* ---------- Computadora: barra al costado y más espacio ---------- */
+@media (min-width: 900px) {
+  .tabbar {
+    left: 20px; top: 50%; bottom: auto;
+    transform: translateY(-50%);
+    width: 176px;
+    grid-template-columns: 1fr; grid-auto-rows: 48px;
+    border-radius: 26px; padding: 8px;
+    animation-name: entrar-lado;
+  }
+  @keyframes entrar-lado { from { opacity: 0; transform: translate(-40px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
+  .tabbar-indicador {
+    top: 8px; left: 8px; right: 8px; bottom: auto;
+    width: auto; height: 48px; border-radius: 16px;
+    transform: translateY(calc(var(--i, 0) * 100%));
+  }
+  .tabbar button {
+    flex-direction: row; justify-content: flex-start; gap: 12px;
+    padding: 0 14px; border-radius: 16px; font-size: 15px;
+  }
+  .tabbar button:hover:not(.activo) { background: var(--relleno); }
+
+  .barra-superior { left: 216px; }
+  .pagina {
+    max-width: 1100px;
+    margin-left: 216px; margin-right: auto;
+    padding: calc(40px + var(--seguro-arriba)) 40px 60px;
+  }
+  @media (min-width: 1400px) { .pagina { margin-left: max(216px, calc((100vw - 1100px) / 2)); } }
+
+  /* Inicio en dos columnas */
+  .inicio { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 28px; align-items: start; }
+  .inicio-izq { position: sticky; top: 64px; }
+  .inicio-der > .encabezado-grupo:first-child { margin-top: 0; }
+
+  /* Excel y Ajustes: tarjetas en dos columnas */
+  .resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .resumen > * { min-width: 0; }
+  .resumen > .tarjeta:first-child { grid-row: span 2; }
+  .resumen > .primario, .resumen > p { grid-column: 1 / -1; }
+
+}
 
 .version { text-align: center; color: var(--terciario); font-size: 12px; padding: 24px 0 0; }
 
