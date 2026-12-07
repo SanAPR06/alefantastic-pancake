@@ -11,6 +11,7 @@ const CATEGORIAS: { id: Categoria; nombre: string }[] = [
   { id: 'horas', nombre: 'Horas' },
   { id: 'metadata', nombre: 'Metadata' },
   { id: 'presentacion', nombre: 'Presentación' },
+  { id: 'otro', nombre: 'Otro' },
 ];
 
 interface Props {
@@ -45,7 +46,7 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
   const [tipoId, setTipoId] = useState(e?.tipoId ?? ajustes.tipos[0]?.id ?? 'otro');
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
-  const [cantidad, setCantidad] = useState('1');
+  const [cantidad, setCantidad] = useState(e && e.categoria !== 'subtitulos' ? String(e.unidades) : '1');
   const [idiomas, setIdiomas] = useState<Idioma[]>(e?.idiomas ?? ultimoSub?.idiomas ?? ['eng', 'spa']);
   const [unidadesManual, setUnidadesManual] = useState<string | null>(e ? String(e.unidades) : null);
   const [precioManual, setPrecioManual] = useState<string | null>(e ? String(e.precioUnitario) : null);
@@ -53,12 +54,17 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
   const [horas, setHoras] = useState(e?.horas != null ? String(e.horas) : categoria === 'horas' ? '1' : '');
   const [actividad, setActividad] = useState(e?.categoria === 'horas' ? e.programa : ajustes.actividadHoras);
   const [monto, setMonto] = useState(
-    e && (e.categoria === 'metadata' || e.categoria === 'presentacion') ? String(e.precioUnitario) : '',
+    e && e.categoria !== 'subtitulos' && e.categoria !== 'horas' ? String(e.precioUnitario) : '',
   );
+  const [detalle, setDetalle] = useState(e?.categoria === 'otro' ? e.descripcion : '');
   const [nota, setNota] = useState(e?.nota ?? '');
   const [aviso, setAviso] = useState<{ texto: string; ok: boolean } | null>(null);
 
-  const montoPorDefecto = categoria === 'metadata' ? ajustes.montoMetadata : ajustes.montoPresentacion ?? 5;
+  // Trabajos sueltos: se sugiere lo que se cobró la última vez por el mismo trabajo.
+  const montoPorDefecto =
+    categoria === 'metadata' ? ajustes.montoMetadata
+    : categoria === 'presentacion' ? ajustes.montoPresentacion ?? 5
+    : historial.find((r) => r.categoria === 'otro' && r.programa.trim().toLowerCase() === programa.trim().toLowerCase())?.precioUnitario ?? 0;
   const tipo = ajustes.tipos.find((t) => t.id === tipoId);
 
   const programas = useMemo(() => {
@@ -117,12 +123,17 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
           idiomas: [], unidades: 1, precioUnitario: 0, horas: h,
         };
       case 'metadata':
-      case 'presentacion': {
-        if (!programa.trim()) return categoria === 'metadata' ? 'Escribe el programa' : 'Escribe el nombre de la presentación';
-        const m = monto === '' ? montoPorDefecto : num(monto);
+      case 'presentacion':
+      case 'otro': {
+        if (!programa.trim()) {
+          return categoria === 'metadata' ? 'Escribe el programa'
+            : categoria === 'presentacion' ? 'Escribe el nombre de la presentación' : 'Escribe qué trabajo hiciste';
+        }
+        const n = num(cantidad);
+        if (n <= 0) return 'La cantidad debe ser mayor a 0';
         return {
-          ...base, categoria, programa: programa.trim(), descripcion: '', idiomas: [], unidades: 1,
-          precioUnitario: m, horas: h,
+          ...base, categoria, programa: programa.trim(), descripcion: categoria === 'otro' ? detalle.trim() : '',
+          idiomas: [], unidades: n, precioUnitario: monto === '' ? montoPorDefecto : num(monto), horas: h,
         };
       }
     }
@@ -151,6 +162,7 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
       setPrecioManual(null);
       setDescManual(null);
       setMonto('');
+      setDetalle('');
       setNota('');
       setHoras(categoria === 'horas' ? '1' : '');
     }
@@ -160,9 +172,9 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
     setUnidadesManual(null);
     setIdiomas((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
-      // ENG y ENG CC van en la misma columna: son excluyentes.
-      const sinEng = id === 'eng' ? prev.filter((x) => x !== 'eng_cc') : id === 'eng_cc' ? prev.filter((x) => x !== 'eng') : prev;
-      return [...sinEng, id];
+      // ENG, ENG CC y Czech-eng van en la misma columna: son excluyentes.
+      const resto = id === 'spa' ? prev : prev.filter((x) => x === 'spa');
+      return [...resto, id];
     });
   }
 
@@ -171,6 +183,9 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
     setAviso(null);
     setPrograma(c === 'subtitulos' ? ultimoSub?.programa ?? '' : '');
     setHoras(c === 'horas' ? '1' : '');
+    setCantidad('1');
+    setMonto('');
+    setDetalle('');
   }
 
   return (
@@ -300,18 +315,33 @@ export function FormularioRegistro({ ajustes, historial, editando, onGuardado }:
         </>
       )}
 
-      {(categoria === 'metadata' || categoria === 'presentacion') && (
+      {(categoria === 'metadata' || categoria === 'presentacion' || categoria === 'otro') && (
         <>
           <label>
-            <span className="pregunta">{categoria === 'metadata' ? '¿De qué programa?' : '¿Cómo se llama la presentación?'}</span>
-            <input list="programas" value={programa} onChange={(x) => setPrograma(x.target.value)} />
+            <span className="pregunta">
+              {categoria === 'metadata' ? '¿De qué programa?' : categoria === 'presentacion' ? '¿Cómo se llama la presentación?' : '¿Qué trabajo hiciste?'}
+            </span>
+            <input list="programas" value={programa} onChange={(x) => setPrograma(x.target.value)}
+              placeholder={categoria === 'otro' ? 'Ej: Revisar subs en Dropbox' : undefined} />
           </label>
-          <label>
-            ¿De cuánto es? (cámbialo si es distinto)
-            <input inputMode="decimal" value={monto}
-              placeholder={String(montoPorDefecto)}
-              onChange={(x) => setMonto(x.target.value)} />
-          </label>
+          {categoria === 'otro' && (
+            <label>
+              <span className="pregunta">¿De qué programa o qué detalle? (opcional)</span>
+              <input value={detalle} onChange={(x) => setDetalle(x.target.value)} placeholder="Ej: Mi final feliz" />
+            </label>
+          )}
+          <div className="fila">
+            <label>
+              ¿Cuántos?
+              <input inputMode="decimal" value={cantidad} onChange={(x) => setCantidad(x.target.value)} />
+            </label>
+            <label>
+              Precio de cada uno
+              <input inputMode="decimal" value={monto}
+                placeholder={String(montoPorDefecto)}
+                onChange={(x) => setMonto(x.target.value)} />
+            </label>
+          </div>
           <label>
             Horas dedicadas (opcional)
             <input inputMode="decimal" value={horas} onChange={(x) => setHoras(x.target.value)} />

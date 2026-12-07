@@ -45,11 +45,16 @@ const Diapositiva = (p: Props) => (
   <Svg {...p}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M12 16v4M8 20h8M10 8.5v4l3.5-2z" /></Svg>
 );
 
+const Estrella = (p: Props) => (
+  <Svg {...p}><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" /></Svg>
+);
+
 export const ICONO_CATEGORIA: Record<Categoria, (p: Props) => JSX.Element> = {
   subtitulos: Subtitulos,
   horas: Reloj,
   metadata: Etiqueta,
   presentacion: Diapositiva,
+  otro: Estrella,
 };
 
 export function IconoCategoria({ categoria, size }: { categoria: Categoria; size?: number }) {

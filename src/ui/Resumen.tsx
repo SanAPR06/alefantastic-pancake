@@ -10,6 +10,7 @@ const NOMBRES: Record<Categoria, string> = {
   horas: 'Horas',
   metadata: 'Metadata',
   presentacion: 'Presentaciones',
+  otro: 'Otros trabajos',
 };
 
 interface Props {

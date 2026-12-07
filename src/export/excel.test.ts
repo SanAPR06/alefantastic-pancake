@@ -75,7 +75,8 @@ describe('construirLibro', () => {
 
     // Metadata después de una fila vacía
     expect(h.getCell('A20').value).toBe('Metadata');
-    expect(h.getCell('G20').value).toBe(30);
+    expect(h.getCell('E20').value).toBe(1);
+    expect((h.getCell('G20').value as ExcelJS.CellFormulaValue).result).toBe(30);
     // Horas: 9 en total × $4
     expect(h.getCell('A23').value).toBe('Comentarios');
     expect(h.getCell('E23').value).toBe('9 horas');
@@ -102,6 +103,24 @@ describe('construirLibro', () => {
     expect(h.getCell('F18').value).toBeNull();
     expect((h.getCell('G5').value as ExcelJS.CellFormulaValue).formula).toBe('E5*F5');
     expect(h.getCell('E5').value).toBe(120);
+  });
+
+  it('anota Czech-eng, metadata con cantidad y trabajos sueltos como en la última hoja', async () => {
+    const registros: Registro[] = [
+      sub('Three princesses', 'Trailer', ['cze_eng'], 1, 5),
+      { ...otro('metadata', 'Tiktok series', 30), unidades: 2 },
+      { ...otro('otro', 'Revisar subs en port dropbox', 20), descripcion: 'mi final feliz' },
+    ];
+    const libro = await ida_y_vuelta(construirLibro([{ nombre: 'Nov', registros }], { ...AJUSTES_POR_DEFECTO, precioEnExcel: true }));
+    const h = libro.getWorksheet('Subtitulos Nov')!;
+    expect(h.getCell('C2').value).toBe('Czech-eng');
+    expect(h.getCell('D2').value).toBeNull();
+    expect([h.getCell('A4').value, h.getCell('B4').value, h.getCell('E4').value, h.getCell('F4').value]).toEqual(['Metadata', 'Tiktok series', 2, 30]);
+    expect([h.getCell('A5').value, h.getCell('B5').value, h.getCell('E5').value]).toEqual(['Revisar subs en port dropbox', 'mi final feliz', 1]);
+    expect((h.getCell('G7').value as ExcelJS.CellFormulaValue).result).toBe(85);
+
+    const sinPrecio = await ida_y_vuelta(construirLibro([{ nombre: 'Nov', registros }], AJUSTES_POR_DEFECTO));
+    expect(sinPrecio.getWorksheet('Subtitulos Nov')!.getCell('F4').value).toBeNull();
   });
 
   it('pone varios periodos en hojas separadas y bloques lado a lado', async () => {

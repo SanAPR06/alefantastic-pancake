@@ -78,7 +78,9 @@ function hojaSubtitulos(hoja: ExcelJS.Worksheet, registros: Registro[], ajustes:
 
   let fila = 2;
   for (const r of subtitulos) {
-    const eng = r.idiomas.includes('eng_cc') ? 'ENG CC' : r.idiomas.includes('eng') ? 'eng' : null;
+    const eng =
+      [r.idiomas.includes('eng_cc') && 'ENG CC', r.idiomas.includes('eng') && 'eng', r.idiomas.includes('cze_eng') && 'Czech-eng']
+        .filter(Boolean).join(' ') || null;
     const spa = r.idiomas.includes('spa') ? 'spa' : null;
     celda(hoja, `A${fila}`, r.programa);
     celda(hoja, `B${fila}`, r.descripcion);
@@ -97,16 +99,20 @@ function hojaSubtitulos(hoja: ExcelJS.Worksheet, registros: Registro[], ajustes:
     listaPresentaciones.forEach((r, i) => celda(hoja, `I${i + 2}`, r.programa));
   }
 
-  const filasMonto = [
-    ...metadata.map((r) => ({ a: 'Metadata', b: r.programa, monto: r.precioUnitario })),
-    ...presentacionesConPrecio.map((r) => ({ a: 'Presentación', b: r.programa, monto: r.precioUnitario })),
+  // Metadata, presentaciones y trabajos sueltos: cantidad × precio, igual que los subtítulos.
+  const sueltos = [
+    ...metadata.map((r) => ({ a: 'Metadata', b: r.programa, r })),
+    ...presentacionesConPrecio.map((r) => ({ a: 'Presentación', b: r.programa, r })),
+    ...ordenados.filter((r) => r.categoria === 'otro').map((r) => ({ a: r.programa, b: r.descripcion, r })),
   ];
-  if (filasMonto.length) {
+  if (sueltos.length) {
     fila++;
-    for (const m of filasMonto) {
-      celda(hoja, `A${fila}`, m.a, { centrado: false });
-      celda(hoja, `B${fila}`, m.b, { centrado: false });
-      celda(hoja, `G${fila}`, m.monto, { dinero: true });
+    for (const { a, b, r } of sueltos) {
+      celda(hoja, `A${fila}`, a, { centrado: false });
+      celda(hoja, `B${fila}`, b, { centrado: false });
+      celda(hoja, `E${fila}`, r.unidades);
+      celda(hoja, `F${fila}`, conPrecio ? r.precioUnitario : null, { dinero: true });
+      celda(hoja, `G${fila}`, { formula: `E${fila}*F${fila}`, result: r.unidades * precioDe(r) }, { dinero: true });
       fila++;
     }
   }
@@ -129,7 +135,7 @@ function hojaSubtitulos(hoja: ExcelJS.Worksheet, registros: Registro[], ajustes:
   const ultima = fila - 1;
   const total =
     subtitulos.reduce((s, r) => s + r.unidades * precioDe(r), 0) +
-    filasMonto.reduce((s, m) => s + m.monto, 0) +
+    sueltos.reduce((s, { r }) => s + r.unidades * precioDe(r), 0) +
     [...porActividad.values()].reduce((s, h) => s + h * ajustes.tarifaHora, 0);
   celda(hoja, `F${fila}`, 'TOTAL', { negrita: true });
   celda(hoja, `G${fila}`, { formula: `SUM(G2:G${ultima})`, result: total }, { dinero: true, negrita: true });

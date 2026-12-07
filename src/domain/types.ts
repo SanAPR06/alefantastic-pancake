@@ -1,16 +1,16 @@
 /** Fecha en formato ISO local: YYYY-MM-DD */
 export type FechaISO = string;
 
-export type Categoria = 'subtitulos' | 'metadata' | 'presentacion' | 'horas';
+export type Categoria = 'subtitulos' | 'metadata' | 'presentacion' | 'otro' | 'horas';
 
-/** ENG CC va en la misma columna que ENG en el Excel. */
-export type Idioma = 'eng' | 'eng_cc' | 'spa';
+/** ENG CC y Czech-eng van en la misma columna que ENG en el Excel. */
+export type Idioma = 'eng' | 'eng_cc' | 'cze_eng' | 'spa';
 
 export interface Registro {
   id: string;
   fecha: FechaISO;
   categoria: Categoria;
-  /** Columna "Programa" (o nombre de la presentación / actividad por horas). */
+  /** Columna "Programa" (o nombre de la presentación, trabajo suelto o actividad por horas). */
   programa: string;
   /** Id del tipo de trabajo (Trailer, Episodios, ...). Solo subtítulos. */
   tipoId?: string;
@@ -19,7 +19,7 @@ export interface Registro {
   idiomas: Idioma[];
   /** Columna "Number of eps" (episodios × idiomas). */
   unidades: number;
-  /** Columna "Price Per episode". Para metadata/presentación es el monto fijo. */
+  /** Columna "Price Per episode" (precio de cada unidad). */
   precioUnitario: number;
   /** Horas trabajadas. Obligatorio para categoría "horas"; opcional en el resto (estadísticas, fase 2). */
   horas?: number;

@@ -5,7 +5,9 @@ import { borrarRegistro, guardarRegistro } from '../data/db';
 import { FormularioRegistro } from './FormularioRegistro';
 import { IconoCategoria } from './Iconos';
 
-const IDIOMA_CORTO = { eng: 'ENG', eng_cc: 'ENG CC', spa: 'SPA' } as const;
+const IDIOMA_CORTO = { eng: 'ENG', eng_cc: 'ENG CC', cze_eng: 'Czech-eng', spa: 'SPA' } as const;
+
+const cantidad = (r: Registro) => (r.unidades > 1 ? ` · ${r.unidades} × ${dinero(r.precioUnitario)}` : '');
 
 function detalle(r: Registro): string {
   switch (r.categoria) {
@@ -14,9 +16,11 @@ function detalle(r: Registro): string {
     case 'horas':
       return `${r.horas} h`;
     case 'metadata':
-      return 'Metadata';
+      return `Metadata${cantidad(r)}`;
     case 'presentacion':
-      return 'Presentación';
+      return `Presentación${cantidad(r)}`;
+    case 'otro':
+      return `${r.descripcion || 'Otro trabajo'}${cantidad(r)}`;
   }
 }
 

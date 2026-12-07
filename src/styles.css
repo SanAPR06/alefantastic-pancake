@@ -266,12 +266,12 @@ label.check { flex-direction: row; align-items: center; gap: 12px; color: var(--
 /* Control segmentado con selector deslizante */
 .segmentos {
   position: relative;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--relleno); border-radius: 18px; padding: 4px;
 }
 .segmentos-thumb {
   position: absolute; top: 4px; bottom: 4px; left: 4px;
-  width: calc((100% - 8px) / 4);
+  width: calc((100% - 8px) / 5);
   border-radius: 14px; background: var(--thumb);
   box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04);
   transform: translateX(calc(var(--i, 0) * 100%));
@@ -349,6 +349,7 @@ label.check { flex-direction: row; align-items: center; gap: 12px; color: var(--
 .burbuja.cat-horas { background: linear-gradient(180deg, #ffb340, var(--naranja)); }
 .burbuja.cat-metadata { background: linear-gradient(180deg, #c97bf0, var(--morado)); }
 .burbuja.cat-presentacion { background: linear-gradient(180deg, #ff5f7e, var(--rosa)); }
+.burbuja.cat-otro { background: linear-gradient(180deg, #5cdb7a, var(--verde)); }
 
 /* ---------- Listas agrupadas ---------- */
 .lista {
@@ -582,8 +583,12 @@ li.abierto .acciones { padding-bottom: 12px; opacity: 1; }
 .version { text-align: center; color: var(--terciario); font-size: 12px; padding: 24px 0 0; }
 
 @media (max-width: 380px) {
-  .segmentos button { font-size: 11px; }
   .widget-total { font-size: 40px; }
+}
+
+/* Cinco pestañas en un teléfono: letra más pequeña para que "Presentación" quepa */
+@media (max-width: 460px) {
+  .segmentos button { font-size: 10px; letter-spacing: -.02em; padding-left: 0; padding-right: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

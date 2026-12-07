@@ -4,6 +4,7 @@ export const IDIOMAS: { id: Idioma; etiqueta: string }[] = [
   { id: 'eng', etiqueta: 'ENG' },
   { id: 'eng_cc', etiqueta: 'ENG CC' },
   { id: 'spa', etiqueta: 'SPA' },
+  { id: 'cze_eng', etiqueta: 'Czech-eng' },
 ];
 
 /** Precios de la última hoja de pago (noviembre 2026). Se pueden editar en Ajustes. */
@@ -84,8 +85,7 @@ export function calcularUnidades(cantidad: number, idiomas: Idioma[]): number {
 
 export function totalRegistro(r: Registro, ajustes: Pick<Ajustes, 'tarifaHora'>): number {
   if (r.categoria === 'horas') return (r.horas ?? 0) * ajustes.tarifaHora;
-  if (r.categoria === 'subtitulos') return r.unidades * r.precioUnitario;
-  return r.precioUnitario;
+  return r.unidades * r.precioUnitario;
 }
 
 export function totalRegistros(rs: Registro[], ajustes: Pick<Ajustes, 'tarifaHora'>): number {
