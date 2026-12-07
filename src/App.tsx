@@ -3,20 +3,22 @@ import { dinero, enRango, hoy, totalRegistros } from './domain/calc';
 import type { Registro } from './domain/types';
 import { actualizarPrecios, pedirPersistencia } from './data/db';
 import { AjustesPagina } from './ui/AjustesPagina';
+import { Estadisticas } from './ui/Estadisticas';
 import { FormularioRegistro, textoGuardado } from './ui/FormularioRegistro';
 import { Hoja } from './ui/Hoja';
-import { IconoAjustes, IconoCasa, IconoEscudo, IconoExcel, IconoLista, IconoMas } from './ui/Iconos';
+import { IconoAjustes, IconoCasa, IconoEscudo, IconoExcel, IconoGrafica, IconoLista, IconoMas } from './ui/Iconos';
 import { ListaRegistros } from './ui/ListaRegistros';
 import { Resumen } from './ui/Resumen';
 import { Toast, type Aviso } from './ui/Toast';
 import { respaldoVencido } from './ui/respaldo';
 import { inicioPeriodoAbierto, useAjustes, usePeriodos, useRegistros } from './ui/hooks';
 
-type Pagina = 'registrar' | 'registros' | 'resumen' | 'ajustes';
+type Pagina = 'registrar' | 'registros' | 'stats' | 'resumen' | 'ajustes';
 
 const PAGINAS: { id: Pagina; nombre: string; titulo: string; Icono: (p: { size?: number }) => JSX.Element }[] = [
   { id: 'registrar', nombre: 'Inicio', titulo: 'Hoy', Icono: IconoCasa },
   { id: 'registros', nombre: 'Trabajos', titulo: 'Mis trabajos', Icono: IconoLista },
+  { id: 'stats', nombre: 'Resumen', titulo: 'Resumen', Icono: IconoGrafica },
   { id: 'resumen', nombre: 'Excel', titulo: 'Mi Excel', Icono: IconoExcel },
   { id: 'ajustes', nombre: 'Ajustes', titulo: 'Ajustes', Icono: IconoAjustes },
 ];
@@ -148,6 +150,7 @@ export function App() {
           </>
         )}
 
+        {pagina === 'stats' && <Estadisticas registros={registros} periodos={periodos} ajustes={ajustes} />}
         {pagina === 'resumen' && <Resumen registros={registros} periodos={periodos} ajustes={ajustes} />}
         {pagina === 'ajustes' && <AjustesPagina ajustes={ajustes} />}
 
